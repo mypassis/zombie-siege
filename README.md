@@ -33,7 +33,7 @@
 3. 去 repo 嘅 **Settings → Pages**，Source 揀 **Deploy from a branch**，
    Branch 揀 **main**、資料夾揀 **/ (root)**，撳 Save。
 4. 等一兩分鐘，遊戲網址就會係：
-   **https://realyoking.github.io/zombie-siege/**
+   **https://mypassis.github.io/zombie-siege/**
 5. 將條 link send 俾朋友就玩得；想放入 Google Sites 就用「嵌入 → 網址」貼呢條 link。
 
 ## 多人連線說明
