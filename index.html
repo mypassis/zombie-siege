@@ -22,7 +22,12 @@ button:active{transform:translateY(3px)}
 #menuBg .bgimg{position:absolute;inset:-4%;background:url("home-bg.webp") center 38%/cover no-repeat;
  animation:kenburns 42s ease-in-out infinite alternate;will-change:transform}
 @keyframes kenburns{from{transform:scale(1) translate(0,0)}to{transform:scale(1.09) translate(-1.2%,1.6%)}}
-#menuBg .bgvideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 38%}
+#menuBg .bgvideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 38%;
+ opacity:0;transition:opacity .8s}
+#menuBg.video-on .bgvideo{opacity:1}
+#menuBg.video-on .bgimg{animation:none}
+body.video-on #mascot{visibility:hidden}
+body.video-on #mascotBubble{pointer-events:auto;cursor:pointer}
 #menuBg .shade{position:absolute;inset:0;background:
  linear-gradient(180deg,rgba(4,32,20,.62) 0%,rgba(4,32,20,.18) 30%,rgba(4,32,20,.34) 58%,rgba(3,24,15,.88) 100%),
  radial-gradient(120% 70% at 50% 0%,transparent 40%,rgba(3,24,15,.45) 100%)}
@@ -182,7 +187,7 @@ body.touch #stats{bottom:calc(238px + env(safe-area-inset-bottom))}
 <div id="game"></div>
 
 <div id="menu">
- <div id="menuBg" aria-hidden="true"><!-- 之後換背景影片：<video class="bgvideo" src="home-bg.mp4" poster="home-bg.webp" autoplay muted loop playsinline></video> 取代下面 .bgimg，mascot/bubble 層保留 --><div class="bgimg"></div><div class="shade"></div><div class="fog"></div></div>
+ <div id="menuBg" aria-hidden="true"><div class="bgimg"></div><video class="bgvideo" id="menuVideo" src="home-loop.mp4" poster="home-bg.webp" autoplay muted loop playsinline preload="auto"></video><div class="shade"></div><div class="fog"></div></div>
  <div class="wrap">
   <img class="logoimg" src="logo.webp" alt="殭屍圍城 Zombie Siege">
   <div class="tag">殭屍一波波衝嚟拆你間屋！守住據點、打殭屍賺錢、買勁武器、整返好道牆。<br>唔使房間 code，唔使等 lobby —— 撳入去即刻玩。<span class="ver">v2</span></div>
@@ -398,6 +403,23 @@ function mascotSay(shake){
       loopSay();
     },4000+Math.random()*3000);
   })();
+})();
+
+
+/* 主畫面背景影片：播到先顯示，唔得就用圖片+吉祥物 fallback（避免雙殭屍） */
+(function(){
+  var v=$("menuVideo"),bg=$("menuBg"); if(!v||!bg) return;
+  v.muted=true; v.setAttribute("playsinline","");
+  var reduced=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var saveData=navigator.connection&&navigator.connection.saveData;
+  if(reduced||saveData){ v.removeAttribute("src"); v.load&&v.load(); return; }
+  v.addEventListener("playing",function(){
+    bg.classList.add("video-on"); document.body.classList.add("video-on"); });
+  v.addEventListener("error",function(){
+    bg.classList.remove("video-on"); document.body.classList.remove("video-on"); },true);
+  var pr=v.play&&v.play(); if(pr&&pr.catch) pr.catch(function(){ /* autoplay 被擋：保留圖片 fallback */ });
+  var bub=$("mascotBubble");
+  if(bub) bub.addEventListener("click",function(){ if(document.body.classList.contains("video-on")) mascotSay(true); });
 })();
 
 if (typeof THREE === "undefined")
