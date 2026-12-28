@@ -1,0 +1,1292 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>殭屍圍城 Zombie Siege</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#10182b;color:#f2f4ff;
+ font-family:"PingFang TC","PingFang HK","Microsoft JhengHei",system-ui,sans-serif}
+#game{position:fixed;inset:0}
+#game canvas{display:block}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px}
+.hidden{display:none!important}
+/* ---------- 主畫面 / 大廳 ---------- */
+#menu{position:fixed;inset:0;z-index:20;overflow-y:auto;padding:22px 16px 40px;
+ background:linear-gradient(180deg,#131c38 0%,#1a2340 55%,#232038 100%)}
+.wrap{max-width:560px;margin:0 auto}
+.logo{font-size:44px;font-weight:900;letter-spacing:2px;text-align:center;margin:8px 0 2px;
+ text-shadow:0 4px 0 rgba(0,0,0,.35)}
+.logo .en{display:block;font-size:15px;letter-spacing:6px;color:#9fb4e8;font-weight:700}
+.tag{text-align:center;color:#c8d4f5;margin:8px 0 18px;font-size:15px;line-height:1.6}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
+ border-radius:18px;padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:17px}
+#nameInput{width:100%;padding:13px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.2);
+ background:rgba(0,0,0,.25);color:#fff;font-size:17px;outline:none}
+.bigbtn{display:block;width:100%;padding:17px;font-size:20px;font-weight:900;margin-bottom:10px;color:#fff}
+#quickBtn{background:linear-gradient(180deg,#ffb03a,#f07f13);box-shadow:0 6px 0 #a85408}
+#quickBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #a85408}
+.rowbtns{display:flex;gap:10px}
+.rowbtns button{flex:1;padding:14px 6px;font-size:16px;font-weight:800;color:#fff}
+#fixedBtn{background:#3d6fe0;box-shadow:0 5px 0 #274a99}
+#soloBtn{background:#3f9e63;box-shadow:0 5px 0 #27663f}
+.rowbtns button:active{transform:translateY(3px)}
+.room{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.22);
+ border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:12px 14px;margin-bottom:9px}
+.room .info{flex:1;min-width:0}
+.room .rname{font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room .rmeta{color:#aebadd;font-size:13px;margin-top:2px}
+.room button{background:#ffb03a;color:#3a2200;font-weight:900;padding:11px 18px;font-size:15px}
+.empty{color:#93a3cc;text-align:center;padding:14px 0;font-size:14px;line-height:1.7}
+#diag{font-size:13px;line-height:1.7;color:#ffd9a0}
+#diag:empty{display:none}
+.how{font-size:14px;line-height:1.9;color:#d5ddf7}
+.how b{color:#ffcf87}
+/* ---------- HUD ---------- */
+#hud{position:fixed;inset:0;z-index:15;pointer-events:none}
+#topbar{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+ display:flex;gap:8px;align-items:center;background:rgba(10,14,28,.72);border:1px solid rgba(255,255,255,.14);
+ border-radius:999px;padding:8px 16px;font-weight:800;font-size:15px;white-space:nowrap}
+#baseWrap{position:absolute;top:calc(56px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+ width:min(420px,80vw);text-align:center;font-size:12px;font-weight:800;color:#ffe1b0;
+ text-shadow:0 1px 3px #000}
+.bar{height:12px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35);border-radius:999px;overflow:hidden;margin-top:3px}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#ffb03a,#ff7847);transition:width .25s}
+#stats{position:absolute;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));
+ background:rgba(10,14,28,.72);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:10px 14px;
+ font-weight:800;font-size:15px;line-height:1.55}
+#hpBar{width:150px}.bar.hp>i{background:linear-gradient(90deg,#57d977,#2ea85c)}
+#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:22px;color:#fff;
+ text-shadow:0 0 6px #000;opacity:.9}
+#banner{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:34px;font-weight:900;
+ text-align:center;text-shadow:0 3px 0 rgba(0,0,0,.5);opacity:0;transition:opacity .3s;white-space:nowrap}
+#toast{position:absolute;left:50%;bottom:24%;transform:translateX(-50%);background:rgba(10,14,28,.85);
+ border:1px solid rgba(255,255,255,.2);padding:10px 18px;border-radius:999px;font-weight:800;
+ font-size:15px;opacity:0;transition:opacity .3s;white-space:nowrap;max-width:94vw}
+.pop{position:absolute;font-weight:900;color:#ffd76a;text-shadow:0 2px 4px #000;font-size:18px;
+ animation:rise 1s ease-out forwards;pointer-events:none}
+@keyframes rise{to{transform:translateY(-56px);opacity:0}}
+.hudbtn{pointer-events:auto;background:rgba(10,14,28,.78);color:#fff;border:1px solid rgba(255,255,255,.25);
+ font-weight:900;padding:12px 16px;font-size:15px}
+#shopBtn{position:absolute;right:12px;top:calc(56px + env(safe-area-inset-top))}
+#leaveBtn{position:absolute;right:12px;top:calc(8px + env(safe-area-inset-top));padding:9px 13px;font-size:13px}
+#soundBtn{position:absolute;left:12px;top:calc(8px + env(safe-area-inset-top));padding:9px 13px;font-size:14px}
+#nextBtn{position:absolute;right:12px;bottom:calc(118px + env(safe-area-inset-bottom));background:#3f9e63}
+/* 商店 */
+#shop{position:absolute;right:12px;top:calc(112px + env(safe-area-inset-top));width:min(300px,86vw);
+ background:rgba(13,18,36,.94);border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:14px;pointer-events:auto}
+#shop h3{margin:0 0 10px;font-size:16px}
+.shopitem{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:rgba(255,255,255,.07);
+ color:#fff;padding:11px 12px;margin-bottom:8px;font-weight:800;font-size:14px}
+.shopitem small{display:block;color:#aebadd;font-weight:600}
+.shopitem .price{margin-left:auto;color:#ffd76a;white-space:nowrap}
+.shopitem:disabled{opacity:.45;cursor:default}
+.shopitem.owned{outline:2px solid #57d977}
+/* 手機控制 */
+#joy{position:absolute;left:22px;bottom:calc(96px + env(safe-area-inset-bottom));width:124px;height:124px;
+ border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);pointer-events:auto;touch-action:none}
+#joyKnob{position:absolute;left:50%;top:50%;width:54px;height:54px;border-radius:50%;
+ background:rgba(255,255,255,.35);transform:translate(-50%,-50%)}
+#fireBtn{position:absolute;right:24px;bottom:calc(96px + env(safe-area-inset-bottom));width:104px;height:104px;
+ border-radius:50%;background:rgba(240,80,60,.85);border:3px solid rgba(255,255,255,.5);color:#fff;
+ font-size:19px;font-weight:900;pointer-events:auto;touch-action:none}
+#fireBtn:active{background:rgba(255,110,80,.95)}
+.touchonly{display:none}
+body.touch .touchonly{display:block}
+body.touch #stats{bottom:calc(232px + env(safe-area-inset-bottom))}
+/* 結算 */
+#over{position:fixed;inset:0;z-index:30;background:rgba(8,10,20,.82);display:flex;
+ align-items:center;justify-content:center;padding:20px}
+#over .box{background:#1a2340;border:1px solid rgba(255,255,255,.18);border-radius:22px;
+ padding:28px 24px;text-align:center;max-width:420px;width:100%}
+#over h1{margin:0 0 8px;font-size:32px}
+#over p{color:#c8d4f5;line-height:1.8}
+#againBtn{background:linear-gradient(180deg,#ffb03a,#f07f13);color:#fff;font-weight:900;
+ font-size:18px;padding:15px;width:100%;margin-top:12px}
+#overMenuBtn{background:rgba(255,255,255,.12);color:#fff;font-weight:800;padding:13px;width:100%;margin-top:9px}
+#respawn{position:absolute;left:50%;top:40%;transform:translateX(-50%);font-size:26px;font-weight:900;
+ text-shadow:0 3px 6px #000;text-align:center}
+@media (max-width:520px){.logo{font-size:36px}#topbar{font-size:13px;padding:7px 12px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+
+<div id="menu">
+ <div class="wrap">
+  <div class="logo">🧟 殭屍圍城<span class="en">ZOMBIE SIEGE</span></div>
+  <div class="tag">殭屍一波波衝嚟拆你間屋！守住據點、打殭屍賺錢、買勁武器、整返好道牆。<br>唔使房間 code，唔使等 lobby —— 撳入去即刻玩。</div>
+  <div class="card">
+   <h2>你個名</h2>
+   <input id="nameInput" maxlength="12" placeholder="例如：阿強">
+  </div>
+  <button id="quickBtn" class="bigbtn">⚡ 快速開始（即入即玩）</button>
+  <div class="rowbtns">
+   <button id="fixedBtn">🏠 ALI 間房</button>
+   <button id="soloBtn">🤖 單人 + Bot</button>
+  </div>
+  <div class="card" style="margin-top:14px">
+   <h2>🌐 公開房間 <span id="lobbyState" style="color:#93a3cc;font-size:13px;font-weight:600">連接緊…</span></h2>
+   <div id="roomList"><div class="empty">搵緊開緊嘅房…</div></div>
+   <div id="diag"></div>
+  </div>
+  <div class="card how">
+   <h2>點玩</h2>
+   🖥️ 電腦：<b>WASD</b> 行、<b>滑鼠</b> 望（撳一下畫面鎖定）、<b>按住左鍵</b> 開槍、<b>B</b> 開商店<br>
+   📱 手機：<b>左搖桿</b> 行、<b>右邊拖動</b> 望、<b>紅色掣</b> 開槍<br>
+   💰 打死殭屍有錢，買散彈槍／機關槍／雷射炮，仲可以整牆同補血<br>
+   👥 人唔夠有 Bot 幫手守，真人入嚟 Bot 就走；死咗幾秒就重生，唔使等
+  </div>
+ </div>
+</div>
+
+<div id="hud" class="hidden">
+ <div id="topbar"><span id="waveTxt">第 1 波</span><span>🧟 <span id="zLeft">0</span></span><span id="roomTxt"></span></div>
+ <div id="baseWrap">🏠 據點 <span id="baseHpTxt"></span><div class="bar"><i id="baseBar" style="width:100%"></i></div></div>
+ <button id="soundBtn" class="hudbtn">🔊</button>
+ <button id="leaveBtn" class="hudbtn">離開</button>
+ <button id="shopBtn" class="hudbtn">🛒 商店</button>
+ <div id="shop" class="hidden"></div>
+ <div id="cross">＋</div>
+ <div id="banner"></div>
+ <div id="toast"></div>
+ <div id="respawn" class="hidden"></div>
+ <div id="stats">
+  <div>❤️ <span id="hpTxt">100</span><div class="bar hp" id="hpBar"><i id="hpFill" style="width:100%"></i></div></div>
+  <div>💰 $<span id="moneyTxt">0</span>　🔫 <span id="weaponTxt"></span></div>
+  <div style="font-size:12px;color:#aebadd" id="teamTxt"></div>
+ </div>
+ <button id="nextBtn" class="hudbtn hidden">▶ 即刻下一波 (+$30)</button>
+ <div id="joy" class="touchonly"><div id="joyKnob"></div></div>
+ <button id="fireBtn" class="touchonly">開槍</button>
+</div>
+
+<div id="over" class="hidden">
+ <div class="box">
+  <h1>🏚️ 據點俾殭屍拆咗！</h1>
+  <p id="overTxt"></p>
+  <button id="againBtn">再嚟過</button>
+  <button id="overMenuBtn">返主畫面</button>
+ </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+"use strict";
+/* ================= 純邏輯（可 headless 測試） ================= */
+var LOGIC = {
+  WEAPONS: [
+    {id:"pistol", name:"手槍",        desc:"免費，慢慢打",        price:0,    dmg:16, rate:0.32, pellets:1, spread:0.012},
+    {id:"shotgun",name:"散彈槍",      desc:"近距離一炮散花",      price:300,  dmg:11, rate:0.85, pellets:6, spread:0.07},
+    {id:"smg",    name:"機關槍",      desc:"噠噠噠噠噠",          price:700,  dmg:10, rate:0.11, pellets:1, spread:0.03},
+    {id:"laser",  name:"雷射炮",      desc:"一炮穿心，貴但勁",    price:1500, dmg:70, rate:0.55, pellets:1, spread:0}
+  ],
+  ZTYPES: {
+    normal:{name:"阿殭",           hp:42,  speed:2.1, dmg:7,  reward:20,  scale:1,   color:0x6fae4e, shirt:0x4a6b8a},
+    fast:  {name:"跑得快過巴士",   hp:28,  speed:4.3, dmg:5,  reward:30,  scale:0.92,color:0x8fce62, shirt:0xe08a2e},
+    tank:  {name:"食咗十碗飯",     hp:340, speed:1.25,dmg:22, reward:110, scale:1.65,color:0x5d8a46, shirt:0x7a4a8a}
+  },
+  FENCE_R: 16, BASE_MAX: 800, RESPAWN_SEC: 3, MAX_PLAYERS: 8, TEAM_TARGET: 4,
+  waveCount: function(w){ return 6 + w*4; },
+  waveComposition: function(w){
+    var total = LOGIC.waveCount(w), fast = w>=2 ? Math.floor(total*0.25) : 0,
+        tank = w>=3 ? Math.max(1, Math.floor((w-1)/2)) : 0;
+    if (fast+tank > total-1){ fast = Math.max(0,total-1-tank); }
+    return {normal: total-fast-tank, fast: fast, tank: tank, total: total};
+  },
+  zombieHp: function(type,w){ return Math.round(LOGIC.ZTYPES[type].hp * (1 + (w-1)*0.16)); },
+  applyDamage: function(z, dmg){ /* z:{hp,type} -> {dead,reward} */
+    z.hp -= dmg;
+    if (z.hp <= 0 && !z.dead){ z.dead = true; return {dead:true, reward:LOGIC.ZTYPES[z.type].reward}; }
+    return {dead:false, reward:0};
+  },
+  buyWeapon: function(state, idx){ /* state:{money,owned[],weapon} */
+    var w = LOGIC.WEAPONS[idx]; if(!w) return {ok:false,why:"冇呢件武器"};
+    if (state.owned[idx]){ state.weapon = idx; return {ok:true,why:"換咗"+w.name}; }
+    if (state.money < w.price) return {ok:false,why:"唔夠錢，爭 $"+(w.price-state.money)};
+    state.money -= w.price; state.owned[idx] = true; state.weapon = idx;
+    return {ok:true,why:"買咗"+w.name+"！"};
+  },
+  repairBase: function(state){ /* state:{money,baseHp} */
+    var cost=100, amt=90;
+    if (state.baseHp >= LOGIC.BASE_MAX) return {ok:false,why:"據點已經滿血"};
+    if (state.money < cost) return {ok:false,why:"唔夠錢整牆（要 $100）"};
+    state.money -= cost; state.baseHp = Math.min(LOGIC.BASE_MAX, state.baseHp+amt);
+    return {ok:true,why:"整返好道牆 +"+amt, amt:amt};
+  },
+  heal: function(state){
+    var cost=50;
+    if (state.hp >= 100) return {ok:false,why:"你已經滿血"};
+    if (state.money < cost) return {ok:false,why:"唔夠錢補血（要 $50）"};
+    state.money -= cost; state.hp = 100; return {ok:true,why:"補滿血！"};
+  },
+  botsNeeded: function(realPlayers){
+    return Math.max(0, Math.min(3, LOGIC.TEAM_TARGET - realPlayers));
+  }
+};
+if (typeof module !== "undefined" && module.exports){ module.exports = LOGIC; }
+if (typeof document === "undefined"){ /* headless 測試到此為止 */ }
+else (function(){
+
+/* ================= 基本狀態 ================= */
+var FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAA-tF2DMBJRyv-MFQ0joEcHrRQeE8DywY",
+  authDomain: "night-school-d2a79.firebaseapp.com",
+  databaseURL: "https://night-school-d2a79-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "night-school-d2a79",
+  storageBucket: "night-school-d2a79.firebasestorage.app",
+  messagingSenderId: "523364561591",
+  appId: "1:523364561591:web:6a47b6979161c0479fd332",
+  measurementId: "G-EQL69GZ2GH"
+};
+var $ = function(id){ return document.getElementById(id); };
+var clamp=function(v,a,b){return Math.max(a,Math.min(b,v));};
+var dist2=function(x1,z1,x2,z2){var dx=x2-x1,dz=z2-z1;return Math.sqrt(dx*dx+dz*dz);};
+var now=function(){return performance.now()/1000;};
+var uid=function(){return Math.random().toString(36).slice(2,9);};
+
+var G = null;
+function freshState(){
+  return { playing:false, online:false, isHost:true, roomId:null, roomName:"",
+    myId:uid(), name:"阿強", wave:1, baseHp:LOGIC.BASE_MAX, money:180, hp:100,
+    weapon:0, owned:[true,false,false,false], kills:0, score:0,
+    x:0, z:7, yaw:Math.PI, pitch:0, dead:false, respawnAt:0, fireCd:0,
+    zombies:{}, bots:[], remotes:{}, spawnLeft:0, spawnTimer:0,
+    phase:"break", phaseTimer:4, over:false, lastSync:0, lastPresence:0,
+    fb:null, roomRef:null, listeners:[], hostId:null, sound:true, startedAt:now() };
+}
+G = freshState();
+G.name = localStorage.getItem("zs-name") || "";
+$("nameInput").value = G.name;
+if ("ontouchstart" in window) document.body.classList.add("touch");
+
+/* ================= 音效（WebAudio 合成，唔使外部檔） ================= */
+var AC=null;
+function beep(freq,dur,type,vol){
+  if(!G.sound) return;
+  try{
+    if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)();
+    var o=AC.createOscillator(),g=AC.createGain();
+    o.type=type||"square"; o.frequency.value=freq;
+    g.gain.setValueAtTime(vol||0.05,AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+dur);
+    o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime+dur);
+  }catch(e){}
+}
+var SFX={ shoot:function(){beep(720+Math.random()*200,0.07,"square",0.035);},
+  hit:function(){beep(220,0.06,"sawtooth",0.04);},
+  kill:function(){beep(880,0.12,"triangle",0.06); setTimeout(function(){beep(1320,0.14,"triangle",0.05);},70);},
+  hurt:function(){beep(140,0.18,"sawtooth",0.07);},
+  buy:function(){beep(1046,0.12,"triangle",0.06);},
+  wave:function(){beep(392,0.2,"triangle",0.07); setTimeout(function(){beep(587,0.25,"triangle",0.07);},160);} };
+
+/* ================= 診斷訊息 ================= */
+var diagMsgs=[];
+function diag(msg){
+  if(diagMsgs.indexOf(msg)>=0) return; diagMsgs.push(msg);
+  $("diag").innerHTML = diagMsgs.map(function(m){return "⚠️ "+m;}).join("<br>");
+}
+if (typeof THREE === "undefined")
+  diag("3D 引擎（cdnjs.cloudflare.com）載入唔到，可能俾網絡封咗。已經轉用 2D 俯視模式，照樣玩得。");
+
+/* ================= Firebase / 大廳 ================= */
+var fbReady=false, fbError=null, lobbyRooms={};
+function initFirebase(){
+  if (typeof firebase === "undefined"){
+    fbError="Firebase（www.gstatic.com）載入唔到，可能俾網絡封咗。";
+    diag(fbError+" 公開房間用唔到，但「單人 + Bot」照玩得。");
+    $("lobbyState").textContent="（離線）"; renderRooms(); return;
+  }
+  try{
+    firebase.initializeApp(FIREBASE_CONFIG);
+    G.fb = firebase.database();
+  }catch(e){
+    fbError="Firebase 初始化失敗："+e.message;
+    diag(fbError+"「單人 + Bot」照玩得。"); $("lobbyState").textContent="（離線）"; renderRooms(); return;
+  }
+  var authDone=false;
+  var authTimer=setTimeout(function(){
+    if(authDone) return; authDone=true;
+    fbError="Firebase 登入逾時（可能俾網絡封咗）。";
+    diag(fbError+" 公開房間可能用唔到，「單人 + Bot」照玩得。");
+    watchLobby();
+  },7000);
+  firebase.auth().signInAnonymously().then(function(){
+    if(authDone) return; authDone=true; clearTimeout(authTimer);
+    fbReady=true; watchLobby();
+  }).catch(function(e){
+    if(authDone) return; authDone=true; clearTimeout(authTimer);
+    fbError="Firebase 匿名登入失敗（"+(e.code||e.message)+"）。";
+    diag(fbError+" 如果係 auth/operation-not-allowed，即係 Firebase 未開匿名登入；公開房間用唔到住，「單人 + Bot」照玩得。");
+    watchLobby();
+  });
+}
+function watchLobby(){
+  if(!G.fb){ renderRooms(); return; }
+  G.fb.ref("zombieSiege/rooms").on("value", function(snap){
+    lobbyRooms = snap.val() || {};
+    $("lobbyState").textContent = fbReady ? "（即時更新）" : "（未登入，可能睇唔到房）";
+    renderRooms();
+  }, function(err){
+    fbError="讀唔到房間列表（"+(err.code||err.message)+"），可能係 Firebase 規則未開 zombieSiege 路徑。";
+    diag(fbError+"「單人 + Bot」照玩得。");
+    $("lobbyState").textContent="（讀唔到）"; renderRooms();
+  });
+}
+function liveRooms(){
+  var t=Date.now(), out=[];
+  Object.keys(lobbyRooms).forEach(function(id){
+    var r=lobbyRooms[id]; if(!r) return;
+    var pc=r.players?Object.keys(r.players).length:0;
+    if(pc>0 && r.updated && t-r.updated<120000)
+      out.push({id:id,name:r.name||"無名房",players:pc,wave:r.wave||1,baseHp:r.baseHp});
+  });
+  out.sort(function(a,b){return b.players-a.players;});
+  return out;
+}
+function renderRooms(){
+  var rooms=liveRooms(), el=$("roomList");
+  if(!rooms.length){
+    el.innerHTML='<div class="empty">而家冇開緊嘅房。<br>撳「⚡ 快速開始」開一間，朋友開呢版就會見到你間房，撳入嚟就玩，唔使 code。</div>';
+    return;
+  }
+  el.innerHTML="";
+  rooms.forEach(function(r){
+    var d=document.createElement("div"); d.className="room";
+    var full=r.players>=LOGIC.MAX_PLAYERS;
+    d.innerHTML='<div class="info"><div class="rname"></div><div class="rmeta">👥 '+r.players+'/'+LOGIC.MAX_PLAYERS+
+      ' 人　·　第 '+r.wave+' 波'+(r.baseHp!=null?'　·　🏠 '+Math.max(0,Math.round(r.baseHp)):'')+'</div></div>';
+    d.querySelector(".rname").textContent=r.name;
+    var b=document.createElement("button");
+    b.textContent=full?"滿咗":"入房玩"; b.disabled=full;
+    b.onclick=function(){ joinRoom(r.id,r.name); };
+    d.appendChild(b); el.appendChild(d);
+  });
+}
+</script>
+<script>
+/* ================= 入房 / 開房 / 離開 ================= */
+function myName(){
+  var n=($("nameInput").value||"").trim().slice(0,12);
+  if(!n){ n="玩家"+Math.floor(100+Math.random()*900); $("nameInput").value=n; }
+  localStorage.setItem("zs-name",n); return n;
+}
+function startSolo(){
+  resetRun(); G.online=false; G.isHost=true; G.roomName="單人 + Bot";
+  beginGame();
+  toast("單人模式：Bot 隊友幫你守屋！");
+}
+function quickPlay(){
+  if(!G.fb || fbError && !fbReady){ startSolo(); toast("連唔到 Firebase，轉咗單人 + Bot"); return; }
+  var rooms=liveRooms().filter(function(r){return r.players<LOGIC.MAX_PLAYERS;});
+  if(rooms.length) joinRoom(rooms[0].id, rooms[0].name);
+  else createRoom(null);
+}
+function createRoom(fixedId){
+  if(!G.fb){ startSolo(); return; }
+  var name=myName(), id=fixedId||uid();
+  var roomName=fixedId? "🏠 ALI 間房" : name+" 間房";
+  var ref=G.fb.ref("zombieSiege/rooms/"+id);
+  ref.once("value").then(function(snap){
+    var r=snap.val();
+    var pc=r&&r.players?Object.keys(r.players).length:0;
+    if(r && pc>0 && Date.now()-(r.updated||0)<120000){ joinRoom(id,r.name||roomName); return; }
+    resetRun();
+    G.online=true; G.isHost=true; G.roomId=id; G.roomName=roomName; G.hostId=G.myId;
+    ref.set({name:roomName,host:G.myId,wave:1,baseHp:LOGIC.BASE_MAX,
+      updated:Date.now(),created:Date.now()}).then(function(){
+      attachRoom(ref); beginGame();
+    }).catch(roomFail);
+  }).catch(roomFail);
+}
+function joinRoom(id,roomName){
+  if(!G.fb){ startSolo(); return; }
+  resetRun();
+  G.online=true; G.isHost=false; G.roomId=id; G.roomName=roomName||"公開房";
+  var ref=G.fb.ref("zombieSiege/rooms/"+id);
+  ref.once("value").then(function(snap){
+    var r=snap.val()||{};
+    G.wave=r.wave||1; G.baseHp=(r.baseHp!=null?r.baseHp:LOGIC.BASE_MAX);
+    G.money=180+G.wave*25; /* 中途入嚟俾啲錢買武器，唔使由零開始 */
+    G.hostId=r.host||null;
+    attachRoom(ref); beginGame();
+    toast("入咗「"+G.roomName+"」，即刻幫手守！");
+  }).catch(roomFail);
+}
+function roomFail(e){
+  diag("入房失敗（"+(e.code||e.message)+"），可能係 Firebase 規則未開 zombieSiege 路徑。轉咗單人 + Bot。");
+  startSolo();
+}
+function attachRoom(ref){
+  G.roomRef=ref;
+  var meRef=ref.child("players/"+G.myId);
+  meRef.onDisconnect().remove();
+  pushPresence(true);
+  function on(ref2,ev,fn){ ref2.on(ev,fn); G.listeners.push([ref2,ev,fn]); }
+  on(ref.child("players"),"value",function(snap){
+    var ps=snap.val()||{}; G.remotes={};
+    Object.keys(ps).forEach(function(pid){ if(pid!==G.myId) G.remotes[pid]=ps[pid]; });
+    maybeClaimHost(ps); refreshBots(); updateTeamTxt();
+  });
+  on(ref,"value",function(snap){
+    var r=snap.val(); if(!r) return;
+    G.hostId=r.host||null;
+    if(!G.isHost){
+      if(r.wave) G.wave=r.wave;
+      if(r.baseHp!=null) G.baseHp=r.baseHp;
+      G.phase=r.phase||G.phase;
+      syncRemoteZombies(r.zombies||{});
+      syncRemoteBots(r.bots||{});
+      if(r.baseHp<=0 && !G.over) gameOver();
+    }
+  });
+  on(ref.child("events"),"child_added",function(snap){
+    if(!G.isHost) return;
+    var ev=snap.val()||{}; snap.ref.remove();
+    if(ev.type==="hit") hostApplyHit(ev.zid,ev.dmg,ev.by);
+    else if(ev.type==="repair"){ G.baseHp=Math.min(LOGIC.BASE_MAX,G.baseHp+(ev.amt||90)); }
+    else if(ev.type==="nextWave") callNextWave(true);
+    else if(ev.type==="restart") hostRestart();
+  });
+  on(ref.child("rewards/"+G.myId),"child_added",function(snap){
+    var amt=snap.val()||0; snap.ref.remove();
+    if(amt>0){ G.money+=amt; popMoney("+$"+amt); SFX.kill(); }
+  });
+}
+function maybeClaimHost(players){
+  if(G.isHost || !G.roomRef) return;
+  var hostAlive=G.hostId && players[G.hostId];
+  if(hostAlive) return;
+  var ids=Object.keys(players).sort();
+  if(ids[0]!==G.myId) return; /* 最早入嗰個接手，避免搶 */
+  G.roomRef.child("host").transaction(function(cur){
+    return (cur && players[cur]) ? cur : G.myId;
+  }).then(function(res){
+    if(res.committed && res.snapshot.val()===G.myId){
+      G.isHost=true; G.hostId=G.myId;
+      /* 接手現有殭屍繼續模擬，唔好成波消失 */
+      Object.keys(G.zombies).forEach(function(id){ G.zombies[id].remote=false; });
+      if(G.spawnLeft<=0 && Object.keys(G.zombies).length===0 && !G.over){
+        G.phase="break"; G.phaseTimer=Math.min(G.phaseTimer||4,4);
+      }
+      toast("房主走咗，你接手做房主，繼續守！");
+    }
+  }).catch(function(){});
+}
+function pushPresence(force){
+  if(!G.online||!G.roomRef) return;
+  G.roomRef.child("players/"+G.myId).set({
+    name:G.name,x:+G.x.toFixed(2),z:+G.z.toFixed(2),yaw:+G.yaw.toFixed(2),
+    hp:Math.max(0,Math.round(G.hp)),weapon:G.weapon,dead:G.dead,ts:Date.now()
+  }).catch(function(){});
+}
+function hostSync(){
+  if(!G.online||!G.isHost||!G.roomRef) return;
+  var zs={};
+  Object.keys(G.zombies).forEach(function(id){
+    var z=G.zombies[id];
+    zs[id]={t:z.type,x:+z.x.toFixed(2),z:+z.z.toFixed(2),hp:Math.round(z.hp),mh:z.maxHp};
+  });
+  var bs={};
+  G.bots.forEach(function(b,i){ bs["b"+i]={x:+b.x.toFixed(2),z:+b.z.toFixed(2),hp:Math.max(0,Math.round(b.hp)),name:b.name}; });
+  G.roomRef.update({wave:G.wave,baseHp:Math.round(G.baseHp),phase:G.phase,
+    zombies:zs,bots:bs,updated:Date.now()}).catch(function(){});
+}
+function syncRemoteZombies(rz){
+  Object.keys(rz).forEach(function(id){
+    var r=rz[id], z=G.zombies[id];
+    if(!z){ z=G.zombies[id]={id:id,type:r.t,x:r.x,z:r.z,tx:r.x,tz:r.z,hp:r.hp,maxHp:r.mh,remote:true,mesh:null,flash:0}; }
+    z.tx=r.x; z.tz=r.z; z.hp=r.hp; z.maxHp=r.mh;
+  });
+  Object.keys(G.zombies).forEach(function(id){
+    if(!rz[id]){ removeZombieMesh(G.zombies[id]); delete G.zombies[id]; }
+  });
+}
+function syncRemoteBots(rb){
+  var arr=Object.keys(rb).sort().map(function(k){return rb[k];});
+  while(G.bots.length<arr.length) G.bots.push(makeBot(G.bots.length));
+  G.bots.length=arr.length;
+  arr.forEach(function(r,i){ var b=G.bots[i]; b.tx=r.x; b.tz=r.z; b.hp=r.hp; b.name=r.name||b.name; });
+}
+function leaveRoom(toMenu){
+  G.listeners.forEach(function(l){ try{l[0].off(l[1],l[2]);}catch(e){} });
+  G.listeners=[];
+  if(G.online&&G.roomRef){
+    G.roomRef.child("players/"+G.myId).remove().catch(function(){});
+    if(G.isHost) G.roomRef.child("host").remove().catch(function(){});
+  }
+  G.playing=false; G.online=false; G.roomRef=null; G.roomId=null;
+  $("hud").classList.add("hidden"); $("over").classList.add("hidden");
+  if(toMenu!==false) $("menu").classList.remove("hidden");
+  if(document.exitPointerLock) document.exitPointerLock();
+}
+function resetRun(){
+  var keepName=myName(), keepSound=G?G.sound:true;
+  Object.keys(G?G.zombies:{}).forEach(function(id){ removeZombieMesh(G.zombies[id]); });
+  (G?G.bots:[]).forEach(function(b){ if(b.mesh&&scene) scene.remove(b.mesh); });
+  Object.keys(G?G.remotes:{}).forEach(function(id){ var r=G.remotes[id]; if(r._mesh&&scene) scene.remove(r._mesh); });
+  var id=G?G.myId:uid();
+  G=freshState(); G.myId=id; G.name=keepName; G.sound=keepSound;
+  refreshBots(); buildShop(); updateHUD();
+}
+function beginGame(){
+  G.playing=true; G.startedAt=now();
+  $("menu").classList.add("hidden"); $("over").classList.add("hidden");
+  $("hud").classList.remove("hidden");
+  $("roomTxt").textContent=G.roomName?("· "+G.roomName):"";
+  initRenderer();
+  banner(G.online? "守住據點！" : "守住間屋！");
+  toast("殭屍嚟緊，企喺牆後面開槍！打死有錢買武器 🛒");
+  updateHUD(); updateTeamTxt();
+}
+</script>
+<script>
+/* ================= Bot 隊友 ================= */
+var BOT_NAMES=["Bot阿明","Bot小芬","Bot大舊"];
+function makeBot(i){
+  return {name:BOT_NAMES[i%BOT_NAMES.length],x:Math.cos(i*2.1)*9,z:Math.sin(i*2.1)*9,
+    tx:0,tz:0,hp:100,cd:Math.random(),mesh:null,dead:false,respawnAt:0,yaw:0};
+}
+function refreshBots(){
+  if(!G.isHost) return; /* 非房主嘅 Bot 由房主同步 */
+  var real=1+Object.keys(G.remotes).length;
+  var want=LOGIC.botsNeeded(real);
+  while(G.bots.length<want){ var b=makeBot(G.bots.length); G.bots.push(b);
+    if(G.playing) toast(b.name+" 加入幫手守屋 🤖"); }
+  while(G.bots.length>want){ var old=G.bots.pop();
+    if(old.mesh&&scene) scene.remove(old.mesh);
+    if(G.playing) toast(old.name+" 見真人嚟咗，走先啦 👋"); }
+}
+function updateTeamTxt(){
+  var real=1+Object.keys(G.remotes).length;
+  $("teamTxt").textContent="👥 真人 "+real+" · Bot "+G.bots.length+(G.online?(G.isHost?" · 你係房主":" · 已連線"):" · 離線");
+}
+
+/* ================= 波次 / 殭屍（房主模擬） ================= */
+function startWave(w){
+  G.wave=w; G.phase="fighting";
+  var comp=LOGIC.waveComposition(w);
+  G.spawnQueue=[];
+  ["tank","fast","normal"].forEach(function(t){
+    for(var i=0;i<comp[t];i++) G.spawnQueue.push(t);
+  });
+  /* 洗牌，唔好一嚟就全部坦克 */
+  for(var i=G.spawnQueue.length-1;i>0;i--){
+    var j=Math.floor(Math.random()*(i+1)),tmp=G.spawnQueue[i];
+    G.spawnQueue[i]=G.spawnQueue[j]; G.spawnQueue[j]=tmp;
+  }
+  G.spawnLeft=G.spawnQueue.length; G.spawnTimer=0.5;
+  banner("🌊 第 "+w+" 波！");
+  if(w===2) toast("小心，跑得快過巴士嚟緊 🏃");
+  if(w===3) toast("大隻佬「食咗十碗飯」出現，集中火力！");
+  SFX.wave();
+}
+function spawnZombie(type){
+  var a=Math.random()*Math.PI*2, r=27+Math.random()*3;
+  var hp=LOGIC.zombieHp(type,G.wave);
+  var z={id:uid(),type:type,x:Math.cos(a)*r,z:Math.sin(a)*r,tx:0,tz:0,
+    hp:hp,maxHp:hp,mesh:null,flash:0,atkCd:0,wob:Math.random()*6};
+  G.zombies[z.id]=z; return z;
+}
+function defenders(){
+  var list=[{id:G.myId,x:G.x,z:G.z,hp:G.hp,dead:G.dead,isMe:true}];
+  Object.keys(G.remotes).forEach(function(pid){
+    var r=G.remotes[pid]; list.push({id:pid,x:r.x,z:r.z,hp:r.hp,dead:r.dead});
+  });
+  G.bots.forEach(function(b,i){ list.push({id:"bot"+i,x:b.x,z:b.z,hp:b.hp,dead:b.dead,bot:b}); });
+  return list.filter(function(d){return !d.dead&&d.hp>0;});
+}
+function hostSim(dt){
+  if(G.over) return;
+  if(G.phase==="break"){
+    G.phaseTimer-=dt;
+    if(G.phaseTimer<=0) startWave(G.wave);
+  }else if(G.phase==="fighting"){
+    if(G.spawnLeft>0){
+      G.spawnTimer-=dt;
+      if(G.spawnTimer<=0){
+        spawnZombie(G.spawnQueue[G.spawnQueue.length-G.spawnLeft]);
+        G.spawnLeft--;
+        G.spawnTimer=Math.max(0.35,1.5-G.wave*0.09);
+      }
+    }else if(Object.keys(G.zombies).length===0){
+      G.phase="break"; G.phaseTimer=9; G.wave++;
+      var bonus=40+G.wave*10; G.money+=bonus; G.score+=100;
+      banner("✅ 守得住！下一波就嚟");
+      toast("波次獎金 +$"+bonus+"，快啲去商店買嘢／整牆 🛒");
+      SFX.buy();
+    }
+  }
+  var defs=defenders();
+  Object.keys(G.zombies).forEach(function(id){
+    var z=G.zombies[id], t=LOGIC.ZTYPES[z.type];
+    /* 搵最近嘅防守者（太遠就去拆屋） */
+    var target=null,bd=7;
+    var dc=dist2(z.x,z.z,0,0);
+    defs.forEach(function(d){ var dd=dist2(z.x,z.z,d.x,d.z);
+      var sameSide=(dc<LOGIC.FENCE_R)===(dist2(d.x,d.z,0,0)<LOGIC.FENCE_R);
+      if(dd<bd&&(sameSide||dd<2.2)){bd=dd;target=d;} });
+    z.atkCd-=dt;
+    if(target && bd<1.35){
+      if(z.atkCd<=0){ z.atkCd=0.8; hurtDefender(target,t.dmg); }
+    }else if(!target && dc<=LOGIC.FENCE_R+0.9){
+      if(z.atkCd<=0){ z.atkCd=1.1; G.baseHp-=t.dmg*0.45; shakeBase();
+        if(G.baseHp<=0){ G.baseHp=0; gameOver(); } }
+    }else{
+      var gx=target?target.x:0, gz=target?target.z:0;
+      var dd=dist2(z.x,z.z,gx,gz)||1;
+      z.x+=(gx-z.x)/dd*t.speed*dt; z.z+=(gz-z.z)/dd*t.speed*dt;
+      z.yaw=Math.atan2(gx-z.x,gz-z.z);
+    }
+    z.flash=Math.max(0,z.flash-dt*6);
+  });
+  /* Bot：企喺牆內，射最近殭屍 */
+  G.bots.forEach(function(b,i){
+    if(b.dead){ if(now()>=b.respawnAt){ b.dead=false; b.hp=100; b.x=0; b.z=5; } return; }
+    var zid=nearestZombie(b.x,b.z,34);
+    var homeA=i*2.1+0.6, hx=Math.cos(homeA)*10.5, hz=Math.sin(homeA)*10.5;
+    if(zid){
+      var z=G.zombies[zid];
+      var wantA=Math.atan2(z.z,z.x);
+      hx=Math.cos(wantA)*11.5; hz=Math.sin(wantA)*11.5;
+      b.yaw=Math.atan2(z.x-b.x,z.z-b.z);
+      b.cd-=dt;
+      if(b.cd<=0){ b.cd=0.9+Math.random()*0.4;
+        tracer(b.x,1.45,b.z,z.x,1.1,z.z,0x9fd8ff);
+        hostApplyHit(zid,8+Math.random()*5,"bot"); }
+    }
+    var dd=dist2(b.x,b.z,hx,hz);
+    if(dd>0.4){ b.x+=(hx-b.x)/dd*3.4*dt; b.z+=(hz-b.z)/dd*3.4*dt; }
+  });
+}
+function nearestZombie(px,pz,maxD){
+  var best=null,bd=maxD;
+  Object.keys(G.zombies).forEach(function(id){
+    var z=G.zombies[id],d=dist2(px,pz,z.x,z.z);
+    if(d<bd){bd=d;best=id;}
+  });
+  return best;
+}
+function hurtDefender(d,dmg){
+  if(d.isMe){ hurtMe(dmg); }
+  else if(d.bot){ d.bot.hp-=dmg;
+    if(d.bot.hp<=0){ d.bot.dead=true; d.bot.respawnAt=now()+LOGIC.RESPAWN_SEC;
+      toast(d.bot.name+" 俾殭屍咬暈咗，幾秒後返嚟 😵"); } }
+  /* 其他真人嘅血由佢自己部機計（佢會收到自己被咬） */
+}
+function hurtMe(dmg){
+  if(G.dead||G.over) return;
+  G.hp-=dmg; SFX.hurt(); flashRed();
+  if(G.hp<=0){
+    G.hp=0; G.dead=true; G.respawnAt=now()+LOGIC.RESPAWN_SEC;
+    toast("你俾殭屍咬暈咗！"+LOGIC.RESPAWN_SEC+" 秒後喺屋企重生 😵");
+    pushPresence(true);
+  }
+}
+function hostApplyHit(zid,dmg,by){
+  var z=G.zombies[zid]; if(!z) return;
+  z.flash=1;
+  var res=LOGIC.applyDamage(z,dmg);
+  if(res.dead){
+    removeZombieMesh(z); delete G.zombies[zid];
+    burst(z.x,1,z.z,0x8fce62);
+    if(by===G.myId){ G.money+=res.reward; G.kills++; G.score+=res.reward;
+      popMoney("+$"+res.reward+" "+LOGIC.ZTYPES[z.type].name); SFX.kill(); }
+    else if(by && by!=="bot" && G.online && G.roomRef){
+      G.roomRef.child("rewards/"+by).push(res.reward).catch(function(){});
+    }
+  }
+}
+
+/* ================= 玩家開槍 ================= */
+function shoot(){
+  if(!G.playing||G.dead||G.over) return;
+  var w=LOGIC.WEAPONS[G.weapon];
+  if(now()<G.fireCd) return;
+  G.fireCd=now()+w.rate;
+  SFX.shoot(); muzzle();
+  var dirX=Math.sin(G.yaw), dirZ=Math.cos(G.yaw);
+  /* 注意：yaw=PI 時望向 -z，dir 用 sin/cos 同相機一致（見 render） */
+  for(var p=0;p<w.pellets;p++){
+    var ang=G.yaw+(Math.random()-0.5)*2*w.spread*8;
+    var dx=Math.sin(ang), dz=Math.cos(ang);
+    var best=null,bestT=1e9;
+    Object.keys(G.zombies).forEach(function(id){
+      var z=G.zombies[id];
+      var vx=z.x-G.x, vz=z.z-G.z;
+      var t=vx*dx+vz*dz; if(t<0.5||t>55) return;
+      var px=vx-dx*t, pz=vz-dz*t;
+      var perp=Math.sqrt(px*px+pz*pz);
+      var hitR=0.85*LOGIC.ZTYPES[z.type].scale;
+      if(perp<hitR && t<bestT){
+        /* 高度檢查：瞄太高/太低打唔中 */
+        var aimY=1.62+Math.tan(G.pitch)*t;
+        if(aimY>-0.4 && aimY<2.5*LOGIC.ZTYPES[z.type].scale){ best=id; bestT=t; }
+      }
+    });
+    var ex=G.x+dx*(best?bestT:40), ez=G.z+dz*(best?bestT:40);
+    var ey=clamp(1.62+Math.tan(G.pitch)*(best?bestT:40),0.1,6);
+    tracer(G.x+dx*0.5,1.5,G.z+dz*0.5,ex,ey,ez,G.weapon===3?0xff5a5a:0xffd76a);
+    if(best){
+      var headshot=(1.62+Math.tan(G.pitch)*bestT)>1.45*LOGIC.ZTYPES[G.zombies[best].type].scale;
+      var dmg=w.dmg*(headshot?2:1)*(0.9+Math.random()*0.2);
+      SFX.hit(); if(headshot) popMoney("爆頭！");
+      if(G.isHost) hostApplyHit(best,dmg,G.myId);
+      else{
+        G.zombies[best].flash=1; /* 本地即時回饋，傷害由房主結算 */
+        if(G.roomRef) G.roomRef.child("events").push(
+          {type:"hit",zid:best,dmg:Math.round(dmg),by:G.myId,ts:Date.now()}).catch(function(){});
+      }
+    }
+  }
+  updateHUD();
+}
+
+/* ================= 商店 / 整牆 / 下一波 ================= */
+function buildShop(){
+  var el=$("shop"); if(!el) return;
+  var html="<h3>🛒 商店（錢：$"+Math.floor(G.money)+"）</h3>";
+  LOGIC.WEAPONS.forEach(function(w,i){
+    var owned=G.owned[i], afford=G.money>=w.price;
+    html+='<button class="shopitem'+(owned?" owned":"")+'" data-buy="'+i+'"'+
+      ((!owned&&!afford)?" disabled":"")+'>🔫 <span>'+w.name+'<small>'+w.desc+'</small></span>'+
+      '<span class="price">'+(owned?(G.weapon===i?"使用中":"換呢把"):"$"+w.price)+'</span></button>';
+  });
+  html+='<button class="shopitem" data-act="repair"'+(G.money<100?" disabled":"")+
+    '>🧱 <span>整返好道牆<small>據點 +90 血</small></span><span class="price">$100</span></button>';
+  html+='<button class="shopitem" data-act="heal"'+(G.money<50?" disabled":"")+
+    '>❤️ <span>補滿血<small>即刻滿血</small></span><span class="price">$50</span></button>';
+  el.innerHTML=html;
+  el.querySelectorAll("[data-buy]").forEach(function(b){
+    b.onclick=function(){
+      var res=LOGIC.buyWeapon(G,+b.getAttribute("data-buy"));
+      toast(res.why); if(res.ok) SFX.buy(); buildShop(); updateHUD(); pushPresence(true);
+    };
+  });
+  el.querySelectorAll("[data-act]").forEach(function(b){
+    b.onclick=function(){
+      if(b.getAttribute("data-act")==="repair"){
+        if(G.isHost){ var r=LOGIC.repairBase(G); toast(r.why); if(r.ok)SFX.buy(); }
+        else{
+          if(G.baseHp>=LOGIC.BASE_MAX){ toast("據點已經滿血"); return; }
+          if(G.money<100){ toast("唔夠錢整牆（要 $100）"); return; }
+          G.money-=100; SFX.buy(); toast("整返好道牆 +90");
+          if(G.roomRef) G.roomRef.child("events").push({type:"repair",amt:90,by:G.myId}).catch(function(){});
+        }
+      }else{ var r2=LOGIC.heal(G); toast(r2.why); if(r2.ok)SFX.buy(); }
+      buildShop(); updateHUD();
+    };
+  });
+}
+function callNextWave(fromEvent){
+  if(G.phase!=="break"||G.over) return;
+  if(G.isHost){ G.money+=30; startWave(G.wave); }
+  else if(!fromEvent && G.roomRef){
+    G.roomRef.child("events").push({type:"nextWave",by:G.myId}).catch(function(){});
+    toast("叫緊房主即刻開下一波…");
+  }
+  updateHUD();
+}
+function hostRestart(){
+  if(!G.isHost) return;
+  Object.keys(G.zombies).forEach(function(id){ removeZombieMesh(G.zombies[id]); });
+  G.zombies={}; G.wave=1; G.baseHp=LOGIC.BASE_MAX; G.over=false;
+  G.phase="break"; G.phaseTimer=4; G.hp=100; G.dead=false;
+  $("over").classList.add("hidden"); banner("再守過！");
+}
+function gameOver(){
+  if(G.over) return; G.over=true;
+  var mins=Math.max(1,Math.round((now()-G.startedAt)/60));
+  $("overTxt").innerHTML="你守到第 <b>"+G.wave+"</b> 波，打死 <b>"+G.kills+"</b> 隻殭屍，玩咗約 "+mins+" 分鐘。<br>殭屍們表示：間屋幾好味 🏠🧟";
+  $("over").classList.remove("hidden");
+  if(document.exitPointerLock) document.exitPointerLock();
+}
+</script>
+<script>
+/* ================= 畫面：3D（Three.js）+ 2D 後備 ================= */
+var scene=null,camera=null,renderer=null,gunMesh=null,muzzleLight=null;
+var tracers=[],bursts=[],shakeT=0,use3D=false,ctx2d=null,canvas2d=null;
+function initRenderer(){
+  if(renderer||canvas2d) return;
+  if(typeof THREE!=="undefined"){
+    try{ init3D(); use3D=true; return; }
+    catch(e){ diag("3D 初始化失敗（"+e.message+"），轉用 2D 俯視模式。"); }
+  }
+  canvas2d=document.createElement("canvas");
+  canvas2d.style.cssText="position:fixed;inset:0;width:100%;height:100%";
+  $("game").appendChild(canvas2d); ctx2d=canvas2d.getContext("2d");
+  resize();
+}
+function mat(c){ return new THREE.MeshLambertMaterial({color:c}); }
+function box(w,h,d,c,x,y,z,parent){
+  var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));
+  m.position.set(x||0,y||0,z||0); if(parent)parent.add(m); return m;
+}
+function init3D(){
+  scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x141d38);
+  scene.fog=new THREE.Fog(0x141d38,38,85);
+  camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,0.1,200);
+  renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  $("game").appendChild(renderer.domElement);
+  scene.add(new THREE.HemisphereLight(0x8fb0ff,0x2a3a2a,0.75));
+  var moon=new THREE.DirectionalLight(0xbcd2ff,0.55);
+  moon.position.set(-20,30,-15); scene.add(moon);
+  var warm=new THREE.PointLight(0xffb45e,1.5,34); warm.position.set(0,6,0); scene.add(warm);
+  muzzleLight=new THREE.PointLight(0xffd76a,0,12); scene.add(muzzleLight);
+  /* 地面 */
+  var ground=new THREE.Mesh(new THREE.CircleGeometry(60,40),mat(0x2e4a33));
+  ground.rotation.x=-Math.PI/2; scene.add(ground);
+  var yard=new THREE.Mesh(new THREE.CircleGeometry(LOGIC.FENCE_R,36),mat(0x51603c));
+  yard.rotation.x=-Math.PI/2; yard.position.y=0.02; scene.add(yard);
+  /* 據點間屋 */
+  var house=new THREE.Group(); scene.add(house);
+  box(7,3.4,6,0xe8dcc0,0,1.7,0,house);
+  var roof=box(8,0.5,7,0xb0503c,0,3.9,0,house); roof.rotation.z=0.0;
+  box(7.6,1.1,0.4,0x9c4433,0,3.55,3.1,house); box(7.6,1.1,0.4,0x9c4433,0,3.55,-3.1,house);
+  box(1.4,2.4,0.15,0x6b4a2f,0,1.2,3.05,house);
+  [[-2.2,3.05],[2.2,3.05],[-2.2,-3.05],[2.2,-3.05]].forEach(function(p){
+    var win=box(1.1,1.1,0.12,0xffd98a,p[0],1.9,p[1],house);
+    win.material=new THREE.MeshBasicMaterial({color:0xffd98a});
+  });
+  var sign=makeTextSprite("🏠 據點", "#ffd98a", 44); sign.position.set(0,5.1,0); sign.scale.set(5,1.25,1); house.add(sign);
+  /* 圍欄（四個門口） */
+  var fence=new THREE.Group(); scene.add(fence);
+  for(var i=0;i<64;i++){
+    var a=i/64*Math.PI*2;
+    var gate=[0,Math.PI/2,Math.PI,Math.PI*1.5].some(function(g){
+      var d=Math.abs(((a-g)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI); return d<0.09; });
+    if(gate) continue;
+    var x=Math.cos(a)*LOGIC.FENCE_R, z=Math.sin(a)*LOGIC.FENCE_R;
+    var post=box(0.22,1.7,0.22,0x8a6a44,x,0.85,z,fence);
+    var plank=box(1.65,0.32,0.1,0xa67c52,x,1.15,z,fence); plank.rotation.y=-a;
+    var plank2=box(1.65,0.32,0.1,0x97744c,x,0.55,z,fence); plank2.rotation.y=-a;
+  }
+  /* 樹同石 */
+  for(var t=0;t<26;t++){
+    var ta=Math.random()*Math.PI*2, tr=21+Math.random()*22;
+    var tx=Math.cos(ta)*tr, tz=Math.sin(ta)*tr;
+    box(0.4,1.6,0.4,0x5d4630,tx,0.8,tz,scene);
+    var cone=new THREE.Mesh(new THREE.ConeGeometry(1.5+Math.random(),3.4,7),mat(0x2c5a3c));
+    cone.position.set(tx,3.2,tz); scene.add(cone);
+  }
+  for(var s=0;s<14;s++){
+    var sa=Math.random()*Math.PI*2, sr=19+Math.random()*18;
+    var rock=new THREE.Mesh(new THREE.DodecahedronGeometry(0.4+Math.random()*0.6),mat(0x7a8194));
+    rock.position.set(Math.cos(sa)*sr,0.3,Math.sin(sa)*sr); scene.add(rock);
+  }
+  /* 星星 + 月亮 */
+  var starGeo=new THREE.BufferGeometry(), pts=[];
+  for(var k=0;k<350;k++){ var ka=Math.random()*Math.PI*2, ke=Math.random()*0.9+0.15;
+    pts.push(Math.cos(ka)*90*Math.cos(ke),Math.sin(ke)*90,Math.sin(ka)*90*Math.cos(ke)); }
+  starGeo.setAttribute("position",new THREE.Float32BufferAttribute(pts,3));
+  scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xcfe0ff,size:0.55})));
+  var moonBall=new THREE.Mesh(new THREE.SphereGeometry(4,16,16),
+    new THREE.MeshBasicMaterial({color:0xf4ecd2}));
+  moonBall.position.set(-45,38,-60); scene.add(moonBall);
+  /* 槍（第一身） */
+  gunMesh=new THREE.Group();
+  box(0.09,0.14,0.55,0x333a44,0,0,-0.2,gunMesh);
+  box(0.07,0.2,0.12,0x22282f,0,-0.14,0.02,gunMesh);
+  box(0.05,0.05,0.22,0x59636f,0,0.03,-0.55,gunMesh);
+  gunMesh.position.set(0.32,-0.3,-0.65);
+  camera.add(gunMesh); scene.add(camera);
+  addEventListener("resize",resize);
+}
+function makeTextSprite(text,color,size){
+  var c=document.createElement("canvas"); c.width=256; c.height=64;
+  var g=c.getContext("2d"); g.font="900 "+(size||40)+"px sans-serif";
+  g.textAlign="center"; g.textBaseline="middle";
+  g.strokeStyle="rgba(0,0,0,.7)"; g.lineWidth=7; g.strokeText(text,128,34);
+  g.fillStyle=color||"#fff"; g.fillText(text,128,34);
+  var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true}));
+  sp.scale.set(2.4,0.6,1); return sp;
+}
+function zombieMesh(z){
+  var t=LOGIC.ZTYPES[z.type], g=new THREE.Group(), s=t.scale;
+  box(0.62,0.78,0.36,t.shirt,0,1.02,0,g);                 /* 身 */
+  box(0.5,0.5,0.48,t.color,0,1.68,0,g);                    /* 頭 */
+  box(0.11,0.11,0.05,0xffffff,-0.13,1.74,0.25,g);          /* 眼 */
+  box(0.11,0.11,0.05,0xffffff, 0.13,1.74,0.25,g);
+  box(0.05,0.05,0.03,0x111111,-0.13,1.74,0.28,g);
+  box(0.05,0.05,0.03,0x111111, 0.13,1.74,0.28,g);
+  box(0.26,0.07,0.04,0x3a2a2a,0,1.52,0.25,g);              /* 口 */
+  var armL=box(0.18,0.18,0.78,t.color,-0.42,1.28,0.42,g);  /* 手向前伸 */
+  var armR=box(0.18,0.18,0.78,t.color, 0.42,1.28,0.42,g);
+  var legL=box(0.24,0.66,0.3,0x3c4658,-0.17,0.33,0,g);
+  var legR=box(0.24,0.66,0.3,0x3c4658, 0.17,0.33,0,g);
+  if(z.type==="tank") box(0.8,0.5,0.5,0x8a5aa0,0,0.85,0.08,g); /* 大肚腩 */
+  if(z.type==="fast") box(0.54,0.16,0.52,0xe23b3b,0,1.95,0,g); /* 紅頭帶 */
+  g.scale.set(s,s,s);
+  g.userData={armL:armL,armR:armR,legL:legL,legR:legR};
+  var hpBg=box(0.9,0.11,0.03,0x222222,0,2.25,0,g);
+  var hpFg=box(0.86,0.08,0.04,0x7ee06a,0,2.25,0.01,g);
+  g.userData.hpFg=hpFg; g.userData.hpBg=hpBg;
+  scene.add(g); return g;
+}
+function personMesh(name,color){
+  var g=new THREE.Group();
+  box(0.55,0.75,0.34,color,0,1.0,0,g);
+  box(0.46,0.46,0.44,0xf0c8a0,0,1.64,0,g);
+  box(0.5,0.18,0.48,0x2c2c34,0,1.92,0,g);
+  box(0.16,0.16,0.6,color,-0.38,1.22,0.3,g);
+  box(0.16,0.16,0.6,color, 0.38,1.22,0.3,g);
+  box(0.22,0.62,0.28,0x33415e,-0.15,0.31,0,g);
+  box(0.22,0.62,0.28,0x33415e, 0.15,0.31,0,g);
+  var tag=makeTextSprite(name,"#cfe4ff",36); tag.position.set(0,2.35,0); g.add(tag);
+  scene.add(g); return g;
+}
+function removeZombieMesh(z){ if(z&&z.mesh&&scene){ scene.remove(z.mesh); z.mesh=null; } }
+function tracer(x1,y1,z1,x2,y2,z2,color){
+  if(!use3D) return;
+  var geo=new THREE.BufferGeometry().setFromPoints(
+    [new THREE.Vector3(x1,y1,z1),new THREE.Vector3(x2,y2,z2)]);
+  var line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:color,transparent:true,opacity:0.9}));
+  scene.add(line); tracers.push({obj:line,life:0.09});
+}
+function burst(x,y,z,color){
+  if(!use3D) return;
+  for(var i=0;i<10;i++){
+    var m=box(0.13,0.13,0.13,color,x,y,z,scene);
+    bursts.push({obj:m,life:0.55,vx:(Math.random()-0.5)*4,vy:Math.random()*4,vz:(Math.random()-0.5)*4});
+  }
+}
+function muzzle(){
+  if(!use3D) return;
+  muzzleLight.position.set(G.x+Math.sin(G.yaw),1.5,G.z+Math.cos(G.yaw));
+  muzzleLight.intensity=1.6;
+  if(gunMesh) gunMesh.position.z=-0.56;
+}
+function shakeBase(){ shakeT=0.25; }
+function flashRed(){
+  var d=document.createElement("div");
+  d.style.cssText="position:fixed;inset:0;background:rgba(220,40,40,.28);z-index:14;pointer-events:none;transition:opacity .35s";
+  document.body.appendChild(d);
+  requestAnimationFrame(function(){ d.style.opacity="0"; });
+  setTimeout(function(){ d.remove(); },400);
+}
+function resize(){
+  if(renderer&&camera){ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth,innerHeight); }
+  if(canvas2d){ canvas2d.width=innerWidth; canvas2d.height=innerHeight; }
+}
+addEventListener("resize",resize);
+</script>
+<script>
+/* ================= UI 小工具 ================= */
+var bannerTimer=null,toastTimer=null;
+function banner(txt){
+  var b=$("banner"); b.textContent=txt; b.style.opacity="1";
+  clearTimeout(bannerTimer); bannerTimer=setTimeout(function(){b.style.opacity="0";},2200);
+}
+function toast(txt){
+  var t=$("toast"); t.textContent=txt; t.style.opacity="1";
+  clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.style.opacity="0";},3200);
+}
+function popMoney(txt){
+  var d=document.createElement("div"); d.className="pop"; d.textContent=txt;
+  d.style.left=(46+Math.random()*8)+"%"; d.style.top="54%";
+  $("hud").appendChild(d); setTimeout(function(){d.remove();},1050);
+}
+var lastShopMoney=-1;
+function updateHUD(){
+  $("waveTxt").textContent="第 "+G.wave+" 波"+(G.phase==="break"?"（休息）":"");
+  $("zLeft").textContent=Object.keys(G.zombies).length+(G.isHost?G.spawnLeft:0);
+  $("baseHpTxt").textContent=Math.max(0,Math.round(G.baseHp))+"/"+LOGIC.BASE_MAX;
+  $("baseBar").style.width=clamp(G.baseHp/LOGIC.BASE_MAX*100,0,100)+"%";
+  $("hpTxt").textContent=Math.max(0,Math.round(G.hp));
+  $("hpFill").style.width=clamp(G.hp,0,100)+"%";
+  $("moneyTxt").textContent=Math.floor(G.money);
+  $("weaponTxt").textContent=LOGIC.WEAPONS[G.weapon].name;
+  $("nextBtn").classList.toggle("hidden",!(G.playing&&G.phase==="break"&&!G.over));
+  if(!$("shop").classList.contains("hidden") && Math.floor(G.money)!==lastShopMoney){
+    lastShopMoney=Math.floor(G.money); buildShop();
+  }
+  var rs=$("respawn");
+  if(G.dead&&G.playing){ rs.classList.remove("hidden");
+    rs.innerHTML="😵 俾殭屍咬暈咗<br>"+Math.max(0,Math.ceil(G.respawnAt-now()))+" 秒後重生"; }
+  else rs.classList.add("hidden");
+}
+
+/* ================= 輸入控制 ================= */
+var keys={},firing=false,joyVec={x:0,y:0};
+addEventListener("keydown",function(e){
+  keys[e.key.toLowerCase()]=true;
+  if(e.key.toLowerCase()==="b"&&G.playing) toggleShop();
+  if([" ","arrowup","arrowdown"].indexOf(e.key.toLowerCase())>=0) e.preventDefault();
+});
+addEventListener("keyup",function(e){ keys[e.key.toLowerCase()]=false; });
+function toggleShop(){
+  $("shop").classList.toggle("hidden");
+  if(!$("shop").classList.contains("hidden")){ buildShop(); lastShopMoney=Math.floor(G.money);
+    if(document.exitPointerLock) document.exitPointerLock(); }
+}
+$("shopBtn").onclick=toggleShop;
+$("leaveBtn").onclick=function(){ leaveRoom(true); };
+$("soundBtn").onclick=function(){ G.sound=!G.sound; this.textContent=G.sound?"🔊":"🔇"; };
+$("nextBtn").onclick=function(){ callNextWave(false); };
+$("quickBtn").onclick=quickPlay;
+$("fixedBtn").onclick=function(){
+  if(!G.fb||(fbError&&!fbReady)){ startSolo(); toast("連唔到 Firebase，轉咗單人 + Bot"); return; }
+  createRoom("ali-fixed-room");
+};
+$("soloBtn").onclick=startSolo;
+$("againBtn").onclick=function(){
+  $("over").classList.add("hidden");
+  if(G.online&&!G.isHost){
+    if(G.roomRef) G.roomRef.child("events").push({type:"restart",by:G.myId}).catch(function(){});
+    G.over=false; G.hp=100; G.dead=false; toast("叫緊房主重新開始…");
+  }else if(G.online){ hostRestart(); }
+  else{ var nm=G.name; resetRun(); G.name=nm; G.online=false; G.isHost=true;
+    G.roomName="單人 + Bot"; beginGame(); }
+};
+$("overMenuBtn").onclick=function(){ leaveRoom(true); };
+
+var lookTouch=null,joyTouch=null;
+function bindControls(){
+  var el=$("game");
+  el.addEventListener("mousedown",function(e){
+    if(!G.playing) return;
+    if(use3D&&!document.body.classList.contains("touch")&&document.pointerLockElement!==renderer.domElement
+       &&$("shop").classList.contains("hidden")){
+      renderer.domElement.requestPointerLock();
+    }
+    firing=true;
+  });
+  addEventListener("mouseup",function(){ firing=false; });
+  addEventListener("mousemove",function(e){
+    if(!G.playing) return;
+    if(document.pointerLockElement){
+      G.yaw-=e.movementX*0.0026; G.pitch=clamp(G.pitch-e.movementY*0.0026,-0.9,0.9);
+    }
+  });
+  el.addEventListener("touchstart",function(e){
+    for(var i=0;i<e.changedTouches.length;i++){
+      var t=e.changedTouches[i];
+      if(t.clientX>innerWidth*0.38&&lookTouch===null)
+        lookTouch={id:t.identifier,x:t.clientX,y:t.clientY};
+    }
+    if(G.playing) e.preventDefault();
+  },{passive:false});
+  el.addEventListener("touchmove",function(e){
+    for(var i=0;i<e.changedTouches.length;i++){
+      var t=e.changedTouches[i];
+      if(lookTouch&&t.identifier===lookTouch.id){
+        G.yaw-=(t.clientX-lookTouch.x)*0.005;
+        G.pitch=clamp(G.pitch-(t.clientY-lookTouch.y)*0.005,-0.9,0.9);
+        lookTouch.x=t.clientX; lookTouch.y=t.clientY;
+      }
+    }
+    if(G.playing) e.preventDefault();
+  },{passive:false});
+  function endTouch(e){
+    for(var i=0;i<e.changedTouches.length;i++)
+      if(lookTouch&&e.changedTouches[i].identifier===lookTouch.id) lookTouch=null;
+  }
+  el.addEventListener("touchend",endTouch); el.addEventListener("touchcancel",endTouch);
+  /* 搖桿（只行路，唔郁鏡頭） */
+  var joy=$("joy"),knob=$("joyKnob");
+  function joyMove(t){
+    var r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+    var dx=t.clientX-cx,dy=t.clientY-cy,d=Math.sqrt(dx*dx+dy*dy),max=44;
+    if(d>max){dx*=max/d;dy*=max/d;}
+    knob.style.transform="translate(calc(-50% + "+dx+"px),calc(-50% + "+dy+"px))";
+    joyVec.x=dx/max; joyVec.y=dy/max;
+  }
+  joy.addEventListener("touchstart",function(e){ joyTouch=e.changedTouches[0].identifier;
+    joyMove(e.changedTouches[0]); e.preventDefault(); },{passive:false});
+  joy.addEventListener("touchmove",function(e){
+    for(var i=0;i<e.changedTouches.length;i++)
+      if(e.changedTouches[i].identifier===joyTouch) joyMove(e.changedTouches[i]);
+    e.preventDefault(); },{passive:false});
+  function joyEnd(){ joyTouch=null; joyVec.x=0; joyVec.y=0;
+    knob.style.transform="translate(-50%,-50%)"; }
+  joy.addEventListener("touchend",joyEnd); joy.addEventListener("touchcancel",joyEnd);
+  var fb=$("fireBtn");
+  fb.addEventListener("touchstart",function(e){ firing=true; e.preventDefault(); },{passive:false});
+  fb.addEventListener("touchend",function(e){ firing=false; e.preventDefault(); },{passive:false});
+  fb.addEventListener("mousedown",function(){ firing=true; });
+  fb.addEventListener("mouseup",function(){ firing=false; });
+}
+
+/* ================= 玩家移動 ================= */
+function movePlayer(dt){
+  if(G.dead||G.over) return;
+  var f=0,s=0;
+  if(keys["w"]||keys["arrowup"])f+=1;
+  if(keys["s"]||keys["arrowdown"])f-=1;
+  if(keys["a"]||keys["arrowleft"])s-=1;
+  if(keys["d"]||keys["arrowright"])s+=1;
+  f+=-joyVec.y; s+=joyVec.x;
+  var len=Math.sqrt(f*f+s*s); if(len>1){f/=len;s/=len;}
+  var speed=keys["shift"]?7.5:5.2;
+  var fx=Math.sin(G.yaw),fz=Math.cos(G.yaw);
+  var rx=-Math.cos(G.yaw),rz=Math.sin(G.yaw);
+  var nx=G.x+(fx*f+rx*s)*speed*dt;
+  var nz=G.z+(fz*f+rz*s)*speed*dt;
+  /* 圍欄：只可以經四個門口出入 */
+  var pr=dist2(G.x,G.z,0,0),nr=dist2(nx,nz,0,0);
+  if((pr<LOGIC.FENCE_R)!==(nr<LOGIC.FENCE_R)){
+    var ang=Math.atan2(nz,nx);
+    var nearGate=[0,Math.PI/2,Math.PI,-Math.PI/2].some(function(g){
+      var d=Math.abs(((ang-g)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI); return d<0.11; });
+    if(!nearGate){ var sc=(pr<LOGIC.FENCE_R?LOGIC.FENCE_R-0.35:LOGIC.FENCE_R+0.35)/(nr||1);
+      nx*=sc; nz*=sc; }
+  }
+  nr=dist2(nx,nz,0,0);
+  if(nr>34){ nx*=34/nr; nz*=34/nr; }
+  if(Math.abs(nx)<4.3&&Math.abs(nz)<3.8){ /* 唔好穿入間屋 */
+    if(Math.abs(G.x)>=4.3) nx=G.x; else if(Math.abs(G.z)>=3.8) nz=G.z;
+  }
+  G.x=nx; G.z=nz;
+}
+
+/* ================= 主循環 ================= */
+var lastT=performance.now(),hudTimer=0,biteCd=0;
+function loop(){
+  requestAnimationFrame(loop);
+  var t=performance.now(),dt=Math.min(0.05,(t-lastT)/1000); lastT=t;
+  if(!G.playing){ if(use3D&&renderer) renderer.render(scene,camera); return; }
+  movePlayer(dt);
+  if(firing) shoot();
+  if(G.dead&&now()>=G.respawnAt){
+    G.dead=false; G.hp=100; G.x=0; G.z=6.5; G.yaw=Math.PI;
+    toast("返嚟啦，繼續守！💪"); pushPresence(true);
+  }
+  if(G.isHost) hostSim(dt);
+  else{
+    /* 非房主：殭屍位置插值 + 自己被咬自己計 */
+    Object.keys(G.zombies).forEach(function(id){
+      var z=G.zombies[id];
+      var ox=z.x,oz=z.z;
+      z.x+=(z.tx-z.x)*Math.min(1,dt*10); z.z+=(z.tz-z.z)*Math.min(1,dt*10);
+      if(Math.abs(z.x-ox)+Math.abs(z.z-oz)>0.001) z.yaw=Math.atan2(z.x-ox,z.z-oz);
+      z.flash=Math.max(0,(z.flash||0)-dt*6);
+    });
+    G.bots.forEach(function(b){ b.x+=((b.tx||b.x)-b.x)*Math.min(1,dt*10);
+      b.z+=((b.tz||b.z)-b.z)*Math.min(1,dt*10); });
+    biteCd-=dt;
+    var nz2=nearestZombie(G.x,G.z,1.4);
+    if(nz2&&biteCd<=0&&!G.dead){ biteCd=0.8;
+      hurtMe(LOGIC.ZTYPES[G.zombies[nz2].type].dmg); }
+  }
+  /* 同步節流 */
+  if(G.online){
+    if(now()-G.lastPresence>0.15){ G.lastPresence=now(); pushPresence(); }
+    if(G.isHost&&now()-G.lastSync>0.12){ G.lastSync=now(); hostSync(); }
+  }
+  hudTimer-=dt; if(hudTimer<=0){ hudTimer=0.12; updateHUD(); updateTeamTxt(); }
+  if(use3D) render3D(dt); else render2D(dt);
+}
+function render3D(dt){
+  var bob=(keys["w"]||keys["a"]||keys["s"]||keys["d"]||Math.abs(joyVec.x)+Math.abs(joyVec.y)>0.2)
+    ?Math.sin(now()*9)*0.05:0;
+  shakeT=Math.max(0,shakeT-dt);
+  camera.position.set(G.x,1.62+bob+(shakeT>0?(Math.random()-0.5)*0.08:0),G.z);
+  camera.rotation.order="YXZ";
+  camera.rotation.y=G.yaw+Math.PI; camera.rotation.x=G.pitch;
+  if(gunMesh){ gunMesh.position.z+=( -0.65-gunMesh.position.z)*Math.min(1,dt*14);
+    gunMesh.visible=!G.dead; }
+  muzzleLight.intensity=Math.max(0,muzzleLight.intensity-dt*14);
+  /* 殭屍 mesh */
+  Object.keys(G.zombies).forEach(function(id){
+    var z=G.zombies[id];
+    if(!z.mesh) z.mesh=zombieMesh(z);
+    var wob=Math.sin(now()*7+(z.wob||0))*0.06;
+    z.mesh.position.set(z.x,Math.abs(wob),z.z);
+    z.mesh.rotation.y=z.yaw||0;
+    z.mesh.rotation.z=wob*0.7;
+    var u=z.mesh.userData;
+    u.armL.rotation.x=Math.sin(now()*5+(z.wob||0))*0.25;
+    u.armR.rotation.x=-Math.sin(now()*5+(z.wob||0))*0.25;
+    u.legL.rotation.x=Math.sin(now()*7+(z.wob||0))*0.5;
+    u.legR.rotation.x=-Math.sin(now()*7+(z.wob||0))*0.5;
+    var frac=clamp(z.hp/z.maxHp,0,1);
+    u.hpFg.scale.x=Math.max(0.01,frac); u.hpFg.position.x=-(1-frac)*0.43;
+    u.hpFg.material.color.setHex(frac>0.4?0x7ee06a:0xff5a5a);
+    z.mesh.traverse(function(o){ if(o.material&&o.material.emissive)
+      o.material.emissive.setRGB(z.flash*0.55,z.flash*0.1,z.flash*0.1); });
+  });
+  /* Bot + 其他真人 */
+  G.bots.forEach(function(b){
+    if(!b.mesh) b.mesh=personMesh(b.name,0x3d6fe0);
+    b.mesh.position.set(b.x,b.dead?-1.2:Math.abs(Math.sin(now()*8))*0.04,b.z);
+    b.mesh.rotation.y=b.yaw||0; b.mesh.visible=!b.dead;
+  });
+  Object.keys(G.remotes).forEach(function(pid){
+    var r=G.remotes[pid];
+    if(!r._mesh) r._mesh=personMesh(r.name||"玩家",0xe08a2e);
+    r._px=r._px==null?r.x:r._px+(r.x-r._px)*Math.min(1,dt*10);
+    r._pz=r._pz==null?r.z:r._pz+(r.z-r._pz)*Math.min(1,dt*10);
+    r._mesh.position.set(r._px,0,r._pz);
+    r._mesh.rotation.y=r.yaw||0; r._mesh.visible=!r.dead;
+  });
+  /* 特效 */
+  for(var i=tracers.length-1;i>=0;i--){ tracers[i].life-=dt;
+    tracers[i].obj.material.opacity=Math.max(0,tracers[i].life/0.09)*0.9;
+    if(tracers[i].life<=0){ scene.remove(tracers[i].obj); tracers.splice(i,1); } }
+  for(var j=bursts.length-1;j>=0;j--){ var p=bursts[j]; p.life-=dt;
+    p.obj.position.x+=p.vx*dt; p.obj.position.y+=p.vy*dt; p.obj.position.z+=p.vz*dt;
+    p.vy-=9*dt;
+    if(p.life<=0){ scene.remove(p.obj); bursts.splice(j,1); } }
+  renderer.render(scene,camera);
+}
+function render2D(){
+  if(!ctx2d) return;
+  var W=canvas2d.width,H=canvas2d.height,sc=Math.min(W,H)/52;
+  function px(x){return W/2+x*sc;} function pz(z){return H/2+z*sc;}
+  ctx2d.fillStyle="#1c2b22"; ctx2d.fillRect(0,0,W,H);
+  ctx2d.strokeStyle="#a67c52"; ctx2d.lineWidth=5;
+  ctx2d.beginPath(); ctx2d.arc(W/2,H/2,LOGIC.FENCE_R*sc,0,7); ctx2d.stroke();
+  ctx2d.fillStyle="#e8dcc0"; ctx2d.fillRect(px(-3.5),pz(-3),7*sc,6*sc);
+  ctx2d.fillStyle="#b0503c"; ctx2d.fillRect(px(-4),pz(-3.5),8*sc,1.2*sc);
+  ctx2d.font="900 15px sans-serif"; ctx2d.textAlign="center";
+  ctx2d.fillStyle="#5a4632"; ctx2d.fillText("🏠 據點",W/2,H/2+5);
+  Object.keys(G.zombies).forEach(function(id){
+    var z=G.zombies[id],t=LOGIC.ZTYPES[z.type];
+    ctx2d.fillStyle="#"+t.color.toString(16).padStart(6,"0");
+    ctx2d.beginPath(); ctx2d.arc(px(z.x),pz(z.z),0.55*t.scale*sc,0,7); ctx2d.fill();
+    ctx2d.fillStyle="#fff"; ctx2d.font="13px sans-serif";
+    ctx2d.fillText("🧟",px(z.x),pz(z.z)+4);
+  });
+  G.bots.forEach(function(b){ if(b.dead)return;
+    ctx2d.fillStyle="#3d6fe0"; ctx2d.beginPath();
+    ctx2d.arc(px(b.x),pz(b.z),0.5*sc,0,7); ctx2d.fill();
+    ctx2d.fillStyle="#fff"; ctx2d.font="11px sans-serif"; ctx2d.fillText(b.name,px(b.x),pz(b.z)-0.7*sc); });
+  Object.keys(G.remotes).forEach(function(pid){ var r=G.remotes[pid]; if(r.dead)return;
+    ctx2d.fillStyle="#e08a2e"; ctx2d.beginPath();
+    ctx2d.arc(px(r.x),pz(r.z),0.5*sc,0,7); ctx2d.fill();
+    ctx2d.fillStyle="#fff"; ctx2d.font="11px sans-serif"; ctx2d.fillText(r.name||"玩家",px(r.x),pz(r.z)-0.7*sc); });
+  if(!G.dead){
+    ctx2d.fillStyle="#ffd76a"; ctx2d.beginPath();
+    ctx2d.arc(px(G.x),pz(G.z),0.55*sc,0,7); ctx2d.fill();
+    ctx2d.strokeStyle="#fff"; ctx2d.lineWidth=3; ctx2d.beginPath();
+    ctx2d.moveTo(px(G.x),pz(G.z));
+    ctx2d.lineTo(px(G.x+Math.sin(G.yaw)*2.2),pz(G.z+Math.cos(G.yaw)*2.2)); ctx2d.stroke();
+    ctx2d.fillStyle="#fff"; ctx2d.font="bold 12px sans-serif";
+    ctx2d.fillText(G.name,px(G.x),pz(G.z)-0.8*sc);
+  }
+  ctx2d.fillStyle="rgba(255,255,255,.75)"; ctx2d.font="13px sans-serif";
+  ctx2d.fillText("2D 後備模式（3D 載入唔到）",W/2,H-14);
+}
+
+/* ================= 啟動 ================= */
+bindControls();
+buildShop(); updateHUD(); renderRooms();
+initFirebase();
+loop();
+/* 測試／截圖用：?autostart=solo 直接入單人模式 */
+if(/[?&]autostart=solo/.test(location.search)) setTimeout(startSolo,300);
+window.__ZS={get G(){return G;},startSolo:startSolo,shoot:shoot,LOGIC:LOGIC,
+  startWave:startWave,hostSim:hostSim};
+})();
+</script>
+</body>
+</html>
