@@ -22,6 +22,7 @@ button:active{transform:translateY(3px)}
 #menuBg .bgimg{position:absolute;inset:-4%;background:url("home-bg.webp") center 38%/cover no-repeat;
  animation:kenburns 42s ease-in-out infinite alternate;will-change:transform}
 @keyframes kenburns{from{transform:scale(1) translate(0,0)}to{transform:scale(1.09) translate(-1.2%,1.6%)}}
+#menuBg .bgvideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 38%}
 #menuBg .shade{position:absolute;inset:0;background:
  linear-gradient(180deg,rgba(4,32,20,.62) 0%,rgba(4,32,20,.18) 30%,rgba(4,32,20,.34) 58%,rgba(3,24,15,.88) 100%),
  radial-gradient(120% 70% at 50% 0%,transparent 40%,rgba(3,24,15,.45) 100%)}
@@ -149,6 +150,31 @@ body.touch #stats{bottom:calc(238px + env(safe-area-inset-bottom))}
  color:var(--cream);text-shadow:0 3px 6px #000;text-align:center}
 @media (max-width:520px){#topbar{font-size:13px;padding:7px 12px}#banner{font-size:29px}
  .tag{font-size:14.5px}}
+
+/* 吉祥物：前景大殭屍（獨立層，唔阻掣） */
+#mascotWrap{position:fixed;left:max(6px,env(safe-area-inset-left));bottom:0;z-index:3;
+ width:min(300px,38vw);pointer-events:none}
+#mascot{display:block;width:100%;pointer-events:auto;cursor:pointer;
+ transform-origin:50% 92%;animation:mascotIdle 4.6s ease-in-out infinite;
+ filter:drop-shadow(0 10px 16px rgba(0,0,0,.55));-webkit-user-select:none;user-select:none}
+@keyframes mascotIdle{0%,100%{transform:rotate(-2.6deg) translateY(0)}
+ 30%{transform:rotate(1.8deg) translateY(-7px)}55%{transform:rotate(3deg) translateY(-3px)}
+ 78%{transform:rotate(-1.2deg) translateY(-9px)}}
+#mascot.shake{animation:mascotShake .65s ease-in-out}
+@keyframes mascotShake{0%,100%{transform:rotate(0)}18%{transform:rotate(-7deg) translateY(-6px)}
+ 38%{transform:rotate(6deg)}58%{transform:rotate(-5deg) translateY(-4px)}78%{transform:rotate(3.5deg)}}
+#mascotBubble{position:absolute;left:52%;top:-4%;width:max-content;max-width:min(230px,52vw);
+ background:#fff8dc;color:#173d10;border:3px solid var(--ink);border-radius:16px;
+ padding:9px 13px;font-weight:900;font-size:15px;line-height:1.45;pointer-events:none;
+ box-shadow:0 4px 0 rgba(3,24,15,.8);opacity:0;transform:translateY(6px) scale(.94);
+ transition:opacity .25s,transform .25s}
+#mascotBubble.show{opacity:1;transform:translateY(0) scale(1)}
+#mascotBubble:after{content:"";position:absolute;left:16px;bottom:-11px;width:16px;height:16px;
+ background:#fff8dc;border-right:3px solid var(--ink);border-bottom:3px solid var(--ink);
+ transform:rotate(45deg);border-bottom-right-radius:4px}
+@media (max-width:560px){#mascotWrap{width:min(178px,40vw)}#mascotBubble{font-size:13.5px;left:44%}}
+@media (prefers-reduced-motion:reduce){#mascot{animation:none}}
+
 @media (prefers-reduced-motion:reduce){#menuBg .bgimg,#menuBg .fog,#menuBg .fly,.logoimg{animation:none}}
 </style>
 </head>
@@ -156,7 +182,7 @@ body.touch #stats{bottom:calc(238px + env(safe-area-inset-bottom))}
 <div id="game"></div>
 
 <div id="menu">
- <div id="menuBg" aria-hidden="true"><div class="bgimg"></div><div class="shade"></div><div class="fog"></div></div>
+ <div id="menuBg" aria-hidden="true"><!-- 之後換背景影片：<video class="bgvideo" src="home-bg.mp4" poster="home-bg.webp" autoplay muted loop playsinline></video> 取代下面 .bgimg，mascot/bubble 層保留 --><div class="bgimg"></div><div class="shade"></div><div class="fog"></div></div>
  <div class="wrap">
   <img class="logoimg" src="logo.webp" alt="殭屍圍城 Zombie Siege">
   <div class="tag">殭屍一波波衝嚟拆你間屋！守住據點、打殭屍賺錢、買勁武器、整返好道牆。<br>唔使房間 code，唔使等 lobby —— 撳入去即刻玩。<span class="ver">v2</span></div>
@@ -182,6 +208,10 @@ body.touch #stats{bottom:calc(238px + env(safe-area-inset-bottom))}
    👥 人唔夠有 Bot 幫手守，真人入嚟 Bot 就走；死咗幾秒就重生，唔使等
   </div>
   <div class="foot">殭屍圍城 Zombie Siege · v2</div>
+ </div>
+ <div id="mascotWrap">
+  <div id="mascotBubble"></div>
+  <img id="mascot" src="mascot.webp" alt="殭屍吉祥物" draggable="false">
  </div>
 </div>
 
@@ -341,6 +371,35 @@ function diag(msg){
     f.style.left=(6+Math.random()*88)+"%"; f.style.top=(38+Math.random()*52)+"%";
     f.style.animationDelay=(Math.random()*9)+"s";
     f.style.animationDuration=(7+Math.random()*6)+"s"; bg.appendChild(f); } })();
+
+/* 吉祥物講廢話 */
+var MASCOT_LINES=[
+ "腦……有冇腦食？","我唔係殭屍，我係嚟收租嘅","間屋咁香，入面煮緊咩？",
+ "唔好打我，我只係路過","今日月亮好圓，好肚餓","你㩒我做咩？",
+ "ALI 間房密碼係咩嚟㗎？","我排隊排咗三日，先入到呢條村",
+ "散彈槍好痛㗎，可唔可以唔好買？","我隻手伸到攰啦，幾時先掂到間屋？",
+ "Bot 阿明成日射我，佢係咪鍾意我？","整牆嗰陣可唔可以留個門俾我？",
+ "我唔食人，我食……呃，講漏咗","第 3 波嗰個大隻佬食咗十碗飯，我冇份"];
+var mascotLast=-1,mascotTimer=null;
+function mascotSay(shake){
+  var b=$("mascotBubble"),m=$("mascot"); if(!b||!m) return;
+  var i; do{ i=Math.floor(Math.random()*MASCOT_LINES.length); }while(i===mascotLast);
+  mascotLast=i; b.textContent=MASCOT_LINES[i]; b.classList.add("show");
+  if(shake){ m.classList.remove("shake"); void m.offsetWidth; m.classList.add("shake"); }
+}
+(function(){
+  var m=$("mascot"); if(!m) return;
+  m.addEventListener("click",function(){ mascotSay(true); beep(300+Math.random()*200,0.12,"sawtooth",0.04); });
+  setTimeout(function(){ mascotSay(false); },900);
+  (function loopSay(){
+    mascotTimer=setTimeout(function(){
+      if(!$("menu").classList.contains("hidden") && Math.random()<0.35) mascotSay(true);
+      else if(!$("menu").classList.contains("hidden")) mascotSay(false);
+      loopSay();
+    },4000+Math.random()*3000);
+  })();
+})();
+
 if (typeof THREE === "undefined")
   diag("3D 引擎（cdnjs.cloudflare.com）載入唔到，可能俾網絡封咗。已經轉用 2D 俯視模式，照樣玩得。");
 
@@ -1337,7 +1396,7 @@ if(/[?&]autostart=solo/.test(location.search)) setTimeout(startSolo,300);
 window.__ZS={version:"v2",get G(){return G;},startSolo:startSolo,shoot:shoot,LOGIC:LOGIC,
   startWave:startWave,hostSim:hostSim,leaveRoom:leaveRoom,toggleShop:toggleShop,
   callNextWave:callNextWave,gameOver:gameOver,hurtMe:hurtMe,spawnZombie:spawnZombie,
-  hostApplyHit:hostApplyHit,buildShop:buildShop,updateHUD:updateHUD,now:now};
+  hostApplyHit:hostApplyHit,buildShop:buildShop,updateHUD:updateHUD,now:now,mascotSay:mascotSay,MASCOT_LINES:MASCOT_LINES};
 })();
 </script>
 </body>
